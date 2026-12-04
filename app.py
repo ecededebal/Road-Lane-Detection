@@ -1,4 +1,6 @@
-
+from PIL import ImageOps
+from io import BytesIO
+from pathlib import Path
 import streamlit as st
 from PIL import Image
 
@@ -54,7 +56,7 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 
-st.sidebar.image("images/logo.webp", use_container_width=True)
+st.sidebar.image("images/logo.webp", width="stretch")
 
 
 if "navigation" not in st.session_state:
@@ -101,7 +103,7 @@ if page == "Home":
     with right:
         st.image(
             "images/road1.jpg",
-            use_container_width=True
+            width="stretch"
         )
 
     st.divider()
@@ -123,7 +125,7 @@ if page == "Home":
             st.button(
                 "Start Image Detection",
                 type="primary",
-                use_container_width=True,
+                width="stretch",
                 on_click=navigate_to,
                 args=("Image Detection",)
             )
@@ -140,7 +142,7 @@ if page == "Home":
             st.button(
                 "Start Video Detection",
                 type="primary",
-                use_container_width=True,
+                width="stretch",
                 on_click=navigate_to,
                 args=("Video Detection",)
             )
@@ -157,7 +159,7 @@ if page == "Home":
             st.button(
                 "Explore Pipeline",
                 type="primary",
-                use_container_width=True,
+                width="stretch",
                 on_click=navigate_to,
                 args=("Processing Steps",)
             )
@@ -180,10 +182,83 @@ elif page == "Image Detection":
     st.title("Image Detection")
     st.caption("Upload and analyze road images.")
 
-    uploaded_file = st.file_uploader(
-        "Upload a road image",
-        type=["jpg", "jpeg", "png"]
+    source = st.radio(
+        "Select Image Source",
+        ["Upload Your Own Image", "Select a Sample Image"],
+        horizontal=True
     )
+
+    uploaded_file = None
+
+    if source == "Upload Your Own Image":
+        uploaded_file = st.file_uploader(
+            "Upload a road image",
+            type=["jpg", "jpeg", "png"]
+        )
+
+    else:
+        samples = {
+            "Highway": "images/road1.jpg",
+            "Sunset Road": "images/road2.jpg",
+            "Curved Road": "images/road3.jpg",
+            "Night Road": "images/road4.jpg",
+            "Rainy Road": "images/road5.jpg",
+            "Faded Lane Markings": "images/road6.jpg"
+        }
+
+
+        if st.session_state.get("selected_sample") not in samples:
+            st.session_state.selected_sample = "Highway"
+
+        descriptions = {
+            "Highway": "Multi-lane highway • Cloudy weather",
+            "Sunset Road": "Two-lane road • Sunset lighting",
+            "Curved Road": "Curved road • Forest environment",
+            "Night Road": "Night road • Low-light condition",
+            "Rainy Road": "Rainy road • Wet surface",
+            "Faded Lane Markings": "Faded lane markings • Urban road"
+        }
+
+        sample_items = list(samples.items())
+        with st.expander("Sample Gallery", expanded=True):
+            st.caption("Choose a road image to test the system.")
+            for i in range(0, len(sample_items), 3):
+                cols = st.columns(3)
+                row_items = sample_items[i:i+3]
+
+                for col, (name, path) in zip(cols, row_items):
+                    with col:
+                        with st.container(border=True):
+                            if Path(path).exists():
+                                preview = Image.open(path).convert("RGB")
+                                preview = ImageOps.pad(
+                                    preview,
+                                    (600, 350),
+                                    color="#0E1521",
+                                    centering=(0.5, 0.5)
+                                )
+                                st.image(preview, width="stretch")
+
+                            st.markdown(f"**{name}**")
+                            st.caption(descriptions[name])
+
+                            if st.button(
+                                "✓ Selected" if st.session_state.selected_sample == name else "Select Image",
+                                key=name,
+                                width="stretch",
+                                type="primary" if st.session_state.selected_sample == name else "secondary"
+                            ):
+                                st.session_state.selected_sample = name
+                                st.rerun()
+
+        selected_sample = st.session_state.selected_sample
+
+        sample_path = Path(samples[selected_sample])
+
+        if sample_path.exists():
+            uploaded_file = BytesIO(sample_path.read_bytes())
+        else:
+            st.warning("Sample image not found.")
 
     if uploaded_file is not None:
 
@@ -192,7 +267,7 @@ elif page == "Image Detection":
         image = original.convert("RGB")
 
         width, height = image.size
-        file_size = uploaded_file.size / 1024
+        file_size = uploaded_file.getbuffer().nbytes / 1024
 
         # Image information
         m1, m2, m3, m4 = st.columns(4)
@@ -209,7 +284,7 @@ elif page == "Image Detection":
 
         with col1:
             st.subheader("Original Image")
-            st.image(image, use_container_width=True)
+            st.image(image, width="stretch")
 
         with col2:
             st.subheader("Detection Result")
@@ -233,7 +308,7 @@ elif page == "Image Detection":
         if st.button(
             "Run Lane Detection",
             type="primary",
-            use_container_width=True
+            width="stretch"
         ):
             st.warning(
                 "Lane detection algorithm is not connected yet."
@@ -244,7 +319,7 @@ elif page == "Image Detection":
             data=b"",
             file_name="lane_detection_result.png",
             disabled=True,
-            use_container_width=True
+            width="stretch"
         )
 
     else:
@@ -295,7 +370,7 @@ elif page == "Video Detection":
         if st.button(
             "Run Video Detection",
             type="primary",
-            use_container_width=True
+            width="stretch"
         ):
             st.warning(
                 "Video detection algorithm "
@@ -307,7 +382,7 @@ elif page == "Video Detection":
             data=b"",
             file_name="processed_video.mp4",
             disabled=True,
-            use_container_width=True
+            width="stretch"
         )
 
     else:
