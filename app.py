@@ -70,7 +70,6 @@ page = st.sidebar.radio(
     [
         "Home",
         "Image Detection",
-        "Video Detection",
         "Processing Steps",
         "About Project"
     ],
@@ -111,7 +110,7 @@ if page == "Home":
 
     st.subheader("System Features")
 
-    col1, col2, col3 = st.columns(3)
+    col1, col2 = st.columns(2)
 
     with col1:
         with st.container(border=True):
@@ -130,24 +129,8 @@ if page == "Home":
                 args=("Image Detection",)
             )
 
+
     with col2:
-        with st.container(border=True):
-            st.subheader("🎥 Video Detection")
-
-            st.write(
-                "Analyze road lanes "
-                "in video footage."
-            )
-
-            st.button(
-                "Start Video Detection",
-                type="primary",
-                width="stretch",
-                on_click=navigate_to,
-                args=("Video Detection",)
-            )
-
-    with col3:
         with st.container(border=True):
             st.subheader("⚙️ Processing Steps")
 
@@ -181,20 +164,97 @@ elif page == "Image Detection":
 
     st.title("Image Detection")
     st.caption("Upload and analyze road images.")
+    
+    st.markdown("### 01 · Processing Mode")
+    st.caption("Choose how you want to analyze your image.")
 
-    source = st.radio(
-        "Select Image Source",
-        ["Upload Your Own Image", "Select a Sample Image"],
-        horizontal=True
+    processing_mode = st.segmented_control(
+        "Processing Mode",
+        options=[
+            "Automatic Lane Detection",
+            "Custom Image Processing"
+        ],
+        default="Automatic Lane Detection",
+        selection_mode="single",
+        label_visibility="collapsed",
+        width="stretch"
     )
+
+    if processing_mode is None:
+        processing_mode = "Automatic Lane Detection"
+
+    if processing_mode == "Automatic Lane Detection":
+        st.caption(
+            "Run the complete lane detection pipeline automatically."
+        )
+    else:
+        st.caption(
+            "Select individual filters and customize their parameters."
+        )
+
+    st.divider()
+    selected_filters = []
+
+    st.markdown("### 02 · Image Source")
+    st.caption("Choose one of the following options to start your analysis.")
+
+    if "image_source" not in st.session_state:
+        st.session_state.image_source = "Upload Your Own Image"
+
+    upload_col, or_col, sample_col = st.columns(
+        [5, 1, 5],
+        vertical_alignment="center"
+    )
+
+    with upload_col:
+        with st.container(border=True, height=220):
+            st.markdown("#### 📤 Upload Your Image")
+            st.caption("Use a road image from your device.")
+
+            user_image = st.file_uploader(
+                "Upload a road image",
+                type=["jpg", "jpeg", "png"],
+                key="road_image_upload",
+                label_visibility="collapsed",
+                on_change=lambda: st.session_state.update(
+                    image_source="Upload Your Own Image"
+                )
+            )          
+
+    with or_col:
+        st.markdown(
+            """
+            <div style="text-align:center;
+                        color:#94A3B8;
+                        font-size:20px;
+                        font-weight:700;">
+                OR
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
+
+    with sample_col:
+        with st.container(border=True, height=220):
+            st.markdown("#### 🖼️ Use a Sample Image")
+            st.caption("Explore our sample road image gallery.")
+
+            st.button(
+                "Sample Gallery",
+                key="choose_sample",
+                width="stretch",
+                type="primary" if st.session_state.image_source == "Select a Sample Image" else "secondary",
+                on_click=lambda: st.session_state.update(
+                    image_source="Select a Sample Image"
+                )
+            )
+
+    source = st.session_state.image_source
 
     uploaded_file = None
 
     if source == "Upload Your Own Image":
-        uploaded_file = st.file_uploader(
-            "Upload a road image",
-            type=["jpg", "jpeg", "png"]
-        )
+        uploaded_file = user_image   
 
     else:
         samples = {
@@ -260,6 +320,208 @@ elif page == "Image Detection":
         else:
             st.warning("Sample image not found.")
 
+    st.divider()
+    if processing_mode == "Custom Image Processing":
+
+        st.markdown("### 03 · Filter Settings & Live Preview")
+        st.caption(
+            "Choose one or more filters. Each preview will show the individual filter effect."
+        )
+
+        selected_filters = st.multiselect(
+            "Select Processing Steps",
+            [
+                "Grayscale",
+                "Gaussian Blur",
+                "Canny Edge Detection",
+                "Region of Interest (ROI)",
+                "Hough Transform"
+            ],
+            placeholder="Select your filters...",
+            label_visibility="collapsed"
+        )
+
+        if "Grayscale" in selected_filters:
+            with st.container(border=True):
+                settings_col, preview_col = st.columns([3, 2], vertical_alignment="center")
+                with settings_col:
+                    with st.expander("Grayscale Information", expanded=False):
+                        st.write(
+                            "Converts a color image into a grayscale image."
+                        )
+
+                        st.caption(
+                            "This operation does not require adjustable parameters."
+                        )
+                with preview_col:
+                    st.markdown("**Individual Filter Preview**")
+                    st.caption("Upload or select an image first." if uploaded_file is None else "Preview not connected yet.")
+                    st.html('<div style="border:1px dashed #475569;border-radius:8px;min-height:85px;display:flex;align-items:center;justify-content:center;color:#94A3B8;">{message}</div>')
+
+        if "Gaussian Blur" in selected_filters:
+            with st.container(border=True):
+                settings_col, preview_col = st.columns([3, 2], vertical_alignment="center")
+                with settings_col:
+                    with st.expander("Gaussian Blur Settings", expanded=False):
+
+                        gaussian_kernel = st.slider(
+                            "Kernel Size",
+                            min_value=3,
+                            max_value=31,
+                            value=5,
+                            step=2
+                        )
+
+                        st.caption(
+                            "Larger kernel sizes produce stronger smoothing."
+                        )
+                with preview_col:
+                    st.markdown("**Individual Filter Preview**")
+                    st.caption("Upload or select an image first." if uploaded_file is None else "Preview not connected yet.")
+                    st.html('<div style="border:1px dashed #475569;border-radius:8px;min-height:85px;display:flex;align-items:center;justify-content:center;color:#94A3B8;">{message}</div>')
+
+        if "Canny Edge Detection" in selected_filters:
+            with st.container(border=True):
+                settings_col, preview_col = st.columns([3, 2], vertical_alignment="center")
+                with settings_col:
+                    with st.expander("Canny Edge Detection Settings", expanded=False):
+
+                        canny_low, canny_high = st.slider(
+                            "Threshold Range",
+                            min_value=0,
+                            max_value=255,
+                            value=(50, 150)
+                        )
+
+                        st.caption(
+                            "Adjust the sensitivity of edge detection."
+                        )
+                with preview_col:
+                    st.markdown("**Individual Filter Preview**")
+                    st.caption("Upload or select an image first." if uploaded_file is None else "Preview not connected yet.")
+                    st.html('<div style="border:1px dashed #475569;border-radius:8px;min-height:85px;display:flex;align-items:center;justify-content:center;color:#94A3B8;">{message}</div>')
+
+        if "Region of Interest (ROI)" in selected_filters:
+            with st.container(border=True):
+                settings_col, preview_col = st.columns([3, 2], vertical_alignment="center")
+                with settings_col:
+                    with st.expander("ROI Settings", expanded=False):
+
+                        roi_height = st.slider(
+                            "ROI Height (%)",
+                            min_value=20,
+                            max_value=80,
+                            value=50,
+                            step=1
+                        )
+
+                        st.caption(
+                            "Adjust the road region to be analyzed."
+                        )
+                with preview_col:
+                    st.markdown("**Individual Filter Preview**")
+                    st.caption("Upload or select an image first." if uploaded_file is None else "Preview not connected yet.")
+                    st.html('<div style="border:1px dashed #475569;border-radius:8px;min-height:85px;display:flex;align-items:center;justify-content:center;color:#94A3B8;">{message}</div>')
+
+        if "Hough Transform" in selected_filters:
+            with st.container(border=True):
+                settings_col, preview_col = st.columns([3, 2], vertical_alignment="center")
+                with settings_col:
+                    with st.expander("Hough Transform Settings", expanded=False):
+
+                        hough_threshold = st.slider(
+                            "Detection Threshold",
+                            min_value=10,
+                            max_value=200,
+                            value=50
+                        )
+
+                        min_line_length = st.slider(
+                            "Minimum Line Length",
+                            min_value=10,
+                            max_value=200,
+                            value=40
+                        )
+
+                        max_line_gap = st.slider(
+                            "Maximum Line Gap",
+                            min_value=0,
+                            max_value=100,
+                            value=20
+                        )
+                with preview_col:
+                    st.markdown("**Individual Filter Preview**")
+                    st.caption("Upload or select an image first." if uploaded_file is None else "Preview not connected yet.")
+                    st.html('<div style="border:1px dashed #475569;border-radius:8px;min-height:85px;display:flex;align-items:center;justify-content:center;color:#94A3B8;">{message}</div>')
+
+        if selected_filters:
+            st.markdown("#### Selected Processing Pipeline")
+
+            processing_order = [
+                "Grayscale",
+                "Gaussian Blur",
+                "Canny Edge Detection",
+                "Region of Interest (ROI)",
+                "Hough Transform"
+            ]
+
+            ordered_filters = [
+                step for step in processing_order
+                if step in selected_filters
+            ]
+
+            pipeline = ["Original Image"] + ordered_filters
+            pipeline.append("Processed Image")
+
+            pipeline_html = """
+            <div style="
+                display:flex;
+                align-items:center;
+                justify-content:center;
+                flex-wrap:wrap;
+                gap:10px;
+                padding:20px;
+                background:#111827;
+                border:1px solid #334155;
+                border-radius:12px;
+            ">
+            """
+
+            for i, step in enumerate(pipeline):
+
+                pipeline_html += f"""
+                <div style="
+                    background:#172E4B;
+                    border:1px solid #3B82F6;
+                    color:#E2E8F0;
+                    padding:12px 16px;
+                    border-radius:8px;
+                    font-size:14px;
+                    font-weight:600;
+                    text-align:center;
+                ">
+                    {step}
+                </div>
+                """
+
+                if i < len(pipeline) - 1:
+                    pipeline_html += """
+                    <span style="
+                        color:#60A5FA;
+                        font-size:22px;
+                    ">→</span>
+                    """
+
+            pipeline_html += "</div>"
+
+            st.html(pipeline_html)
+
+            st.caption(
+                f"{len(ordered_filters)} processing step(s) selected."
+            )   
+        st.divider()
+
+
     if uploaded_file is not None:
 
         original = Image.open(uploaded_file)
@@ -269,6 +531,7 @@ elif page == "Image Detection":
         width, height = image.size
         file_size = uploaded_file.getbuffer().nbytes / 1024
 
+        st.markdown("### " + ("04" if processing_mode == "Custom Image Processing" else "03") + " · Analysis Results")
         # Image information
         m1, m2, m3, m4 = st.columns(4)
 
@@ -287,7 +550,10 @@ elif page == "Image Detection":
             st.image(image, width="stretch")
 
         with col2:
-            st.subheader("Detection Result")
+            if processing_mode == "Automatic Lane Detection":
+                st.subheader("Detection Result")
+            else:
+                st.subheader("Filtered Image")
 
             st.markdown("""
             <div style="
@@ -305,13 +571,22 @@ elif page == "Image Detection":
 
         st.divider()
 
+        if processing_mode == "Automatic Lane Detection":
+            button_label = "Run Lane Detection"
+        else:
+            button_label = "Apply Selected Filters"
+
         if st.button(
-            "Run Lane Detection",
+            button_label,
             type="primary",
-            width="stretch"
+            width="stretch",
+            disabled=(
+                processing_mode == "Custom Image Processing"
+                and not selected_filters
+            )
         ):
-            st.warning(
-                "Lane detection algorithm is not connected yet."
+            st.info(
+                "Processing algorithm is not connected yet."
             )
 
         st.download_button(
@@ -324,74 +599,6 @@ elif page == "Image Detection":
 
     else:
         st.info("Please upload a road image to get started.")
-
-
-
-# Video Detection Page
-elif page == "Video Detection":
-
-    st.title("Video Detection")
-    st.caption("Analyze road lanes in video footage.")
-
-    uploaded_video = st.file_uploader(
-        "Upload a road video",
-        type=["mp4"]
-    )
-
-    if uploaded_video is not None:
-
-        file_size = uploaded_video.size / (1024 * 1024)
-
-        m1, m2, m3 = st.columns(3)
-
-        m1.metric("File Size", f"{file_size:.2f} MB")
-        m2.metric("Format", "MP4")
-        m3.metric("Status", "Ready")
-
-        st.divider()
-
-        col1, col2 = st.columns(2)
-
-        with col1:
-            st.subheader("Original Video")
-            st.video(uploaded_video)
-
-        with col2:
-            st.subheader("Processed Video")
-
-            with st.container(border=True):
-                st.header("Awaiting Analysis")
-                st.caption(
-                    "Processed video will appear here."
-                )
-
-        st.divider()
-
-        if st.button(
-            "Run Video Detection",
-            type="primary",
-            width="stretch"
-        ):
-            st.warning(
-                "Video detection algorithm "
-                "is not connected yet."
-            )
-
-        st.download_button(
-            "Download Processed Video",
-            data=b"",
-            file_name="processed_video.mp4",
-            disabled=True,
-            width="stretch"
-        )
-
-    else:
-        st.info(
-            "Please upload a road video to get started."
-        )
-
-
-
 
 # Processing Steps Page
 elif page == "Processing Steps":
