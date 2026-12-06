@@ -27,3 +27,18 @@ This project aims to detect road lane markings using Python and OpenCV as part o
 
 ## Project Status
 In development. Implementation and test results will be added progressively.
+## Road Lane Detection – Test Results
+
+### Test 1: Straight Highway
+- The lane detection algorithm detected the road lane lines successfully.
+- Hough Transform was used to detect straight lines.
+
+### Test 2: Highway with Vehicles
+- The algorithm detected the right lane line.
+- The left lane line was not detected correctly.
+- Vehicles and road perspective affected the detection result.
+
+### Test 3: Curved Road
+- The algorithm detected road edges and generated green lines.
+- However, the straight-line approach could not fully follow the road curvature.
+- This test showed a limitation of the current Hough Transform-based approach.
