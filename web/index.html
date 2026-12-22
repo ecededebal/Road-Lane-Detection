@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LaneVision</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="/web/style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#home">LaneVision</a>
+  <nav aria-label="Main">
+    <a href="#home">Home</a>
+    <a href="#image">Image detection</a>
+    <a href="#video">Video detection</a>
+    <a href="#about">About</a>
+  </nav>
+</header>
+
+<!-- Home -->
+<main id="page-home">
+  <section class="hero">
+    <canvas id="road" role="img" aria-label="A car driving in its lane. The lane is marked in green between two red lines."></canvas>
+    <div class="hero-text">
+      <h1>Finding the lane, one step at a time</h1>
+      <p>LaneVision detects lane lines on roads and markings on airport runways, using classical image processing.</p>
+      <div class="actions">
+        <a class="btn" href="#image">Try it on a photo</a>
+        <a class="btn line" href="#video">Try it on a video</a>
+      </div>
+    </div>
+    <div class="hero-tools">
+      <label class="check"><input id="road-lane" type="checkbox" checked>Show detected lane</label>
+      <button id="road-pause" type="button">Pause animation</button>
+    </div>
+  </section>
+
+  <div class="about home">
+    <section class="cols">
+      <h2>Why we made it</h2>
+      <div>
+        <p>A driver sees the lane without thinking. A computer only sees pixels. We wanted to find out how far simple, explainable image processing can go in closing that gap, without deep learning or a trained model.</p>
+        <p>So we chose difficult conditions on purpose: night, rain, fog, curves and unusual camera angles. You can see where each method helps and where it fails.</p>
+      </div>
+    </section>
+
+    <h2>What you can do here</h2>
+    <div class="cando">
+      <a href="#image">
+        <img src="/api/image/road5/8.jpg?w=640" alt="">
+        <h3>Image detection</h3>
+        <p>Pick one of 10 road and runway photos, or upload your own. See the result and every step behind it.</p>
+      </a>
+      <a href="#video">
+        <img id="home-video" src="/api/video-still.jpg" alt="">
+        <h3>Video detection</h3>
+        <p>Watch the lane being followed on a highway drive, or upload your own video from a car.</p>
+      </a>
+      <a href="#image/filters">
+        <img src="/api/image/road2/4.jpg?w=640" alt="">
+        <h3>Your own filters</h3>
+        <p>On both pages you can switch off automatic detection and use only the methods you want, with your own settings.</p>
+      </a>
+    </div>
+
+    <h2>How a lane is found</h2>
+    <p class="narrow">Automatic detection runs seven steps. On difficult photos, extra methods are added between them.</p>
+    <div class="steps-scroll home-steps"><ol class="steps" id="home-steps"></ol></div>
+
+    <h2>What we used</h2>
+    <dl class="methods">
+      <div><dt>Canny</dt><dd>Finds edges, where brightness changes suddenly.</dd></div>
+      <div><dt>Region of interest</dt><dd>Ignores the sky, trees and buildings.</dd></div>
+      <div><dt>Hough transform</dt><dd>Turns edges into straight line segments.</dd></div>
+      <div><dt>HLS color masks</dt><dd>Pick out white and yellow paint.</dd></div>
+      <div><dt>Top-hat filter</dt><dd>Keeps thin bright paint, removes reflections.</dd></div>
+      <div><dt>CLAHE</dt><dd>Raises contrast in dark or foggy photos.</dd></div>
+      <div><dt>Curve fitting</dt><dd>Follows roads that bend.</dd></div>
+      <div><dt>Line clustering</dt><dd>Separates several lanes in one photo.</dd></div>
+      <div><dt>Vanishing point</dt><dd>Helps when fog hides the runway edges.</dd></div>
+      <div><dt>Smoothing over time</dt><dd>Keeps the lane steady in the video.</dd></div>
+    </dl>
+    <p class="narrow gap-top">Built with Python, OpenCV and NumPy. This page runs on Flask.</p>
+  </div>
+</main>
+
+<!-- Image detection -->
+<main id="page-image" class="page" hidden>
+  <div class="page-head">
+    <h1>Image detection</h1>
+    <div class="modes" role="group" aria-label="How to process the photo">
+      <a href="#image">Automatic detection</a>
+      <a href="#image/filters">Use filters</a>
+    </div>
+  </div>
+
+  <aside class="scenes" aria-label="Photo">
+    <label class="btn" for="photo">Use your own photo</label>
+    <input id="photo" class="hidden-file" type="file" accept="image/png,image/jpeg">
+    <div id="own-settings" class="card field" hidden>
+      <label for="like">Which scene does it look like?</label>
+      <select id="like"></select>
+      <p class="small">Each scene has its own settings. The closest match gives the best lines.</p>
+    </div>
+    <div id="scene-list"></div>
+  </aside>
+
+  <section class="stage" aria-label="Result">
+    <div class="viewer">
+      <div class="frame" id="frame">
+        <img id="step-image" alt="">
+        <img id="original" alt="">
+        <div class="split" id="split" hidden></div>
+      </div>
+      <p id="image-status" class="status" role="status">Loading…</p>
+    </div>
+    <div class="bar">
+      <button id="play-steps" class="btn yellow" type="button">Play the steps</button>
+      <label for="compare" class="push">Reveal original</label>
+      <input id="compare" type="range" min="0" max="100" value="0">
+    </div>
+    <div class="steps-scroll"><div class="steps" id="steps"></div></div>
+  </section>
+
+  <aside class="side" id="image-info" aria-label="Explanation">
+    <div>
+      <h2 class="big" id="scene-name"></h2>
+      <p class="lead" id="found"></p>
+    </div>
+    <div class="card">
+      <h2 id="step-heading"></h2>
+      <p id="step-text"></p>
+      <ul class="legend" id="legend"></ul>
+    </div>
+    <div id="why">
+      <h2>What made it hard</h2>
+      <p id="problem"></p>
+      <h2 class="gap-top">What fixed it</h2>
+      <p id="solution"></p>
+    </div>
+    <a id="download" class="btn line" download="lane_detection_result.png">Download result</a>
+  </aside>
+  <aside class="side" id="image-filters" aria-label="Filters" hidden></aside>
+</main>
+
+<!-- Video detection -->
+<main id="page-video" class="page two" hidden>
+  <div class="page-head">
+    <h1>Video detection</h1>
+    <div class="modes" role="group" aria-label="How to process the video">
+      <a href="#video">Automatic detection</a>
+      <a href="#video/filters">Use filters</a>
+    </div>
+    <div class="source">
+      <button id="video-sample" class="btn line" type="button" aria-pressed="true">Highway video</button>
+      <label class="btn" for="video-upload">Use your own video</label>
+      <input id="video-upload" class="hidden-file" type="file" accept="video/*">
+    </div>
+    <p id="video-error" class="error" role="alert" hidden></p>
+  </div>
+
+  <section class="stage" aria-label="Player">
+    <div class="player" id="player">
+      <video id="video" muted playsinline preload="auto"></video>
+      <svg id="overlay" viewBox="0 0 960 540" aria-hidden="true">
+        <defs><clipPath id="hood"><polygon id="hood-shape"></polygon></clipPath></defs>
+        <g clip-path="url(#hood)">
+          <polygon id="lane" fill="#22C04A" fill-opacity=".55"></polygon>
+          <path id="lane-lines" fill="none" stroke="#FF3B2F" stroke-width="6"></path>
+        </g>
+        <polygon id="area" fill="#F6B900" fill-opacity=".18" stroke="#F6B900" stroke-width="4"></polygon>
+      </svg>
+      <img id="video-filtered" alt="Current video frame after your filters" hidden>
+      <svg id="hough" class="inset" viewBox="0 0 960 540" aria-hidden="true"><path fill="none" stroke="#00E5E5" stroke-width="6"></path></svg>
+      <p id="video-status" class="status" role="status" hidden></p>
+    </div>
+    <div class="bar">
+      <button id="video-play" class="btn yellow" type="button">Play</button>
+      <button id="video-next" class="btn grey" type="button">Next missed line</button>
+      <span class="num" id="video-time"></span>
+      <label for="video-speed" class="push">Speed</label>
+      <select id="video-speed">
+        <option value="0.25">Slow</option>
+        <option value="1" selected>Normal</option>
+        <option value="2">Fast</option>
+      </select>
+      <label class="check" id="hough-option"><input id="video-hough" type="checkbox" checked>Show Hough step</label>
+    </div>
+    <div class="tracks" id="tracks">
+      <span class="lanes-only">Left line</span><svg id="track-left" class="lanes-only" viewBox="0 0 1000 10" preserveAspectRatio="none" aria-hidden="true"><path fill="#2B3032"></path></svg>
+      <span>Position</span><input id="video-seek" type="range" min="0" max="1" step="0.01" value="0" aria-label="Position in the video">
+      <span class="lanes-only">Right line</span><svg id="track-right" class="lanes-only" viewBox="0 0 1000 10" preserveAspectRatio="none" aria-hidden="true"><path fill="#2B3032"></path></svg>
+    </div>
+    <p class="note lanes-only">A break in a white line marks frames where that lane line was not found.</p>
+  </section>
+
+  <aside class="side" id="video-info" aria-label="Video results">
+    <form id="area-form" class="card field" hidden>
+      <h2>Show where the road is</h2>
+      <p class="small">Every camera sees the road at another height. Move the sliders until the yellow area covers your lane: from just below the horizon down to the hood.</p>
+      <div class="slider"><label for="area-top">Upper edge</label><input id="area-top" type="range" min="5" max="85" value="55"><output id="o-area-top"></output></div>
+      <div class="slider"><label for="area-bottom">Lower edge</label><input id="area-bottom" type="range" min="15" max="100" value="95"><output id="o-area-bottom"></output></div>
+      <button id="area-run" class="btn" type="submit">Detect lanes</button>
+    </form>
+    <div id="video-results">
+      <p class="lead" id="video-summary"></p>
+      <dl class="facts card gap-top">
+        <dt>Left line missed</dt><dd id="miss-left">–</dd>
+        <dt>Right line missed</dt><dd id="miss-right">–</dd>
+        <dt>Longest miss</dt><dd id="miss-long">–</dd>
+      </dl>
+      <p id="own-note" class="small gap-top" hidden>Found does not always mean correct, so check the lines by eye. Our settings suit a camera fixed on a car, on a road with clear markings.</p>
+    </div>
+    <div id="video-why">
+      <h2>Why the lane does not flicker</h2>
+      <p>Each new line is blended with the previous frames. When a line is missed, the last good one stays on screen, and sudden jumps are ignored.</p>
+    </div>
+  </aside>
+  <aside class="side" id="video-filters" aria-label="Filters" hidden></aside>
+</main>
+
+<!-- Filters: one panel, shown on the image page or on the video page -->
+<div id="filter-panel" class="side" hidden>
+  <p>Switch on only the methods you want. They run from top to bottom, each one on the result of the one before.</p>
+  <div class="field">
+    <b id="preset-label">Start from</b>
+    <div class="tabs" id="presets" role="group" aria-labelledby="preset-label"></div>
+  </div>
+  <p id="filter-lines" class="count" aria-live="polite"></p>
+  <ul id="filter-notes" class="notes" aria-live="polite"></ul>
+  <div id="methods" class="method-list"></div>
+  <a id="filter-download" class="btn line" download="filtered_image.png">Download this result</a>
+</div>
+
+<!-- About -->
+<div id="page-about" hidden>
+  <div class="strip" id="strip" aria-hidden="true"></div>
+  <main class="about">
+    <div class="cols">
+      <h1>What worked, and what did not</h1>
+      <div>
+        <p>We tested six roads, four runways and one highway video. One program with the same settings worked on only a few photos, so each photo got its own settings and, where needed, extra methods.</p>
+      </div>
+    </div>
+
+    <h2>Roads</h2>
+    <div class="scroll"><table>
+      <thead><tr><th scope="col">Road</th><th scope="col">First try, one program for all</th><th scope="col">What was added</th><th scope="col">Final result</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Straight road</th><td>Yellow line missed</td><td>Separate yellow and white masks</td><td>Both lines</td></tr>
+        <tr><th scope="row">Dual carriageway</th><td>Barrier taken for a lane</td><td>Two regions, top-hat, line clustering</td><td>Three lines per road</td></tr>
+        <tr><th scope="row">Curved road</th><td>No lines</td><td>Curve fitting</td><td>Follows the curve</td></tr>
+        <tr><th scope="row">Night</th><td>Worked</td><td>CLAHE, yellow mask off</td><td>Both lines</td></tr>
+        <tr><th scope="row">Night, wet curve</th><td>Wrong lines</td><td>CLAHE, top-hat, curve fitting</td><td>Curbs used as borders</td></tr>
+        <tr><th scope="row">Rain</th><td>Only one line</td><td>Grouping by steepness, stronger blur</td><td>Both lines</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2>Runways</h2>
+    <div class="scroll"><table>
+      <thead><tr><th scope="col">Runway</th><th scope="col">Edges</th><th scope="col">Centerline</th><th scope="col">Threshold stripes</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Approach</th><td>Found</td><td>Found</td><td>12</td></tr>
+        <tr><th scope="row">Helicopter cockpit</th><td>Found</td><td>Found</td><td>Not visible</td></tr>
+        <tr><th scope="row">Dusk, lights on</th><td>Found</td><td>Found</td><td>7</td></tr>
+        <tr><th scope="row">Fog and rain</th><td>Calculated from the vanishing point</td><td>Not found. The yellow taxiway line was.</td><td>Found</td></tr>
+      </tbody>
+    </table></div>
+
+    <div class="cols">
+      <section>
+        <h2>Known limits</h2>
+        <p>Every photo needs its own region and thresholds. A new photo would need new settings, which is the main weakness of classical methods.</p>
+        <p>The video part covers one daytime highway drive. Night and rain videos were not tested.</p>
+      </section>
+      <section>
+        <h2>Who made it</h2>
+        <p>Ece Şahin and Ece Dedebal, for the Image Processing course at Istanbul Okan University.</p>
+        <p>Built with Python, OpenCV, NumPy and Flask.</p>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script src="/web/app.js"></script>
+<script src="/web/road.js"></script>
+</body>
+</html>

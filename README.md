@@ -27,20 +27,36 @@ functions.
 - Python 3
 - OpenCV (image processing)
 - NumPy (calculations)
+- Flask (web interface)
 - VS Code
 
 ---
 
 ## 2. Installation
 
-You only need to install two libraries once:
+You only need to install the libraries once:
 ```
-pip install opencv-python numpy
+pip install -r requirements.txt
 ```
+(The scripts use OpenCV and NumPy. Flask is only needed for the web interface.)
 
 ---
 
 ## 3. How to Run
+
+**Web interface (LaneVision):**
+```
+python app.py
+```
+The page opens at http://127.0.0.1:8000. **Ctrl+C** in the terminal stops it.
+- **Home:** the aim of the project and the methods we used
+- **Image detection:** the 10 photos or your own photo
+- **Video detection:** the highway video or your own video (up to 2 minutes, best an MP4)
+- On both pages you can choose **Automatic detection** or **Use filters**. With "Use filters" you
+  switch every method on or off and change its settings.
+- **About:** results and limits
+
+**Scripts without the web interface:**
 
 Open a terminal in VS Code (**Terminal → New Terminal**) and write one of these commands.
 
@@ -103,6 +119,9 @@ Road_Lane_Detection/
 ├── images/                      input photos
 ├── videos/                      input video (highway.mp4)
 ├── results/                     output images
+├── app.py                       web interface (Flask), uses the scripts below
+├── web/                         page of the web interface (HTML, CSS, JavaScript)
+├── requirements.txt             needed libraries
 ├── lane_core.py                 shared functions (used by all scripts)
 ├── road1_straight.py            Road 1: straight road
 ├── road2_dual_carriageway.py    Road 2: dual carriageway from a bridge
